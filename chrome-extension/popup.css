@@ -1,0 +1,131 @@
+body {
+  width: 312px;
+  margin: 0;
+  padding: 14px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #0e1116;
+  color: #f3f5f8;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  margin-bottom: 10px;
+}
+.dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #1db954;
+  color: #041309;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+}
+.pill-tag {
+  margin-left: auto;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #181c24;
+  color: #9aa4b2;
+  border: 1px solid #2b3240;
+}
+.badge {
+  font-size: 0.78rem;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(29, 185, 84, 0.14);
+  color: #9df3bc;
+  margin-bottom: 12px;
+}
+label {
+  display: block;
+  font-size: 0.78rem;
+  color: #9aa4b2;
+  margin: 8px 0 4px;
+}
+select,
+input[type="url"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  border-radius: 8px;
+  background: #181c24;
+  color: #f3f5f8;
+  border: 1px solid #2b3240;
+  font-size: 0.82rem;
+}
+input[type="url"]:focus,
+select:focus {
+  outline: 1px solid #1db954;
+  border-color: #1db954;
+}
+.target-box {
+  margin-top: 10px;
+  padding: 9px;
+  border-radius: 10px;
+  background: #141820;
+  border: 1px solid #252c38;
+}
+.target-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.target-head label {
+  margin: 0;
+}
+.save-status {
+  font-size: 0.7rem;
+  color: #9df3bc;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.save-status.visible {
+  opacity: 1;
+}
+.mode-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+.toggle-btn {
+  margin-top: 0;
+  padding: 6px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 7px;
+  background: #1d232e;
+  color: #b7c0cd;
+  border: 1px solid #2e3748;
+  cursor: pointer;
+}
+.toggle-btn.active {
+  background: rgba(29, 185, 84, 0.18);
+  color: #9df3bc;
+  border-color: #1db954;
+}
+button {
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  background: #1db954;
+  color: #041309;
+}
+button:hover {
+  filter: brightness(1.05);
+}
+button.secondary {
+  background: #1d232e;
+  color: #f3f5f8;
+  border: 1px solid #2e3748;
+}

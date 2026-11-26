@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>VibeSync Extension</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <span class="dot">♫</span>
+      <strong>VibeSync</strong>
+      <span class="pill-tag">MV3</span>
+    </div>
+    <div id="tabBadge" class="badge">Detecting active tab...</div>
+
+    <label for="moodSelect">Current Mood</label>
+    <select id="moodSelect">
+      <option value="happy">😄 Happy</option>
+      <option value="sad">💔 Sad / Heartbreak</option>
+      <option value="chill">🎧 Chill / Lo-Fi</option>
+      <option value="energetic">⚡ Energetic / Workout</option>
+      <option value="focus">📚 Focus / Study</option>
+      <option value="stressed">🌿 Stressed / Calm</option>
+      <option value="drive">🌙 Late-Night Drive</option>
+      <option value="romantic">❤️ Romantic</option>
+    </select>
+
+    <label for="langSelect">Song Language</label>
+    <select id="langSelect">
+      <option>Kannada</option>
+      <option>Hindi</option>
+      <option>Tamil</option>
+      <option>Telugu</option>
+      <option>Malayalam</option>
+      <option>English</option>
+      <option>Mix</option>
+    </select>
+
+    <div class="target-box">
+      <div class="target-head">
+        <label for="webAppUrlInput">Web App Target</label>
+        <span id="saveStatus" class="save-status">Saved</span>
+      </div>
+      <div class="mode-toggle">
+        <button type="button" id="presetLocalBtn" class="toggle-btn active">Localhost :8080</button>
+        <button type="button" id="presetNetlifyBtn" class="toggle-btn">Netlify Live</button>
+      </div>
+      <input id="webAppUrlInput" type="url" placeholder="https://your-vibesync.netlify.app" spellcheck="false" />
+    </div>
+
+    <button id="launchBtn">Play 50+ Songs in VibeSync</button>
+    <button id="spotifyBtn" class="secondary">Open Direct on Spotify ↗</button>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VibeSync — Real-Time Mood-to-Playlist (Spotify Edition)</title>
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --surface: #14171d;
+      --surface-2: #1c2129;
+      --border: #282f3a;
+      --text: #f3f5f8;
+      --muted: #9aa4b2;
+      --accent: #1db954;
+      --accent-hover: #1ed760;
+      --accent-soft: rgba(29, 185, 84, 0.14);
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #13251b 0%, var(--bg) 42%);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 110px;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    header {
+      position: sticky; top: 0; z-index: 40;
+      backdrop-filter: blur(14px);
+      background: rgba(11, 13, 16, 0.85);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em; }
+    .brand-dot {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: var(--accent); color: #05140a;
+      display: grid; place-items: center; font-size: 1.1rem; font-weight: 900;
+    }
+    .badge {
+      font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(29,185,84,0.35);
+    }
+    .nav-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      font-family: inherit; cursor: pointer; border: none; border-radius: 10px;
+      font-weight: 600; transition: all 0.15s ease;
+    }
+    .btn {
+      padding: 9px 14px; font-size: 0.86rem;
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    }
+    .btn:hover { border-color: #465163; background: #232a35; }
+    .btn-primary { background: var(--accent); color: #041309; border: none; }
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 8px; }
+
+    .container { max-width: 1180px; margin: 0 auto; padding: 26px 20px; }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(29,185,84,0.12), rgba(20,23,29,0.95));
+      border: 1px solid var(--border); border-radius: 18px; padding: 24px; margin-bottom: 24px;
+    }
+    .hero h1 { font-size: clamp(1.5rem, 3vw, 2.2rem); margin-bottom: 6px; }
+    .hero p { color: var(--muted); font-size: 0.96rem; margin-bottom: 16px; }
+    .situation-bar { display: flex; flex-wrap: wrap; gap: 10px; }
+    .situation-bar input {
+      flex: 1; min-width: 240px; padding: 12px 15px; border-radius: 12px;
+      border: 1px solid var(--border); background: #0e1116; color: var(--text); font-size: 0.94rem;
+    }
+    .situation-bar input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+
+    .section-title {
+      display: flex; align-items: center; justify-content: space-between;
+      margin: 22px 0 12px; font-size: 1.05rem; font-weight: 700;
+    }
+    .section-title span.sub { font-size: 0.82rem; color: var(--muted); font-weight: 500; }
+
+    .grid-moods {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px;
+    }
+    .card-pick {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 15px 14px; text-align: left; color: var(--text);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .card-pick:hover { border-color: var(--accent); background: var(--surface-2); }
+    .card-pick.active {
+      border-color: var(--accent); background: var(--accent-soft);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .card-pick .emoji { font-size: 1.45rem; }
+    .card-pick .title { font-weight: 700; font-size: 0.94rem; }
+    .card-pick .desc { font-size: 0.76rem; color: var(--muted); }
+
+    .lang-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .lang-pill {
+      padding: 10px 18px; border-radius: 999px; background: var(--surface);
+      border: 1px solid var(--border); color: var(--text); font-size: 0.9rem; font-weight: 600;
+    }
+    .lang-pill:hover { border-color: var(--accent); }
+    .lang-pill.active { background: var(--accent); color: #041309; border-color: var(--accent); }
+
+    .workspace {
+      margin-top: 24px; display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start;
+    }
+    @media (max-width: 900px) { .workspace { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+    }
+    .panel h3 { font-size: 1rem; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+    .spotify-embed-wrap iframe { width: 100%; height: 352px; border: 0; border-radius: 12px; background: #0e1116; }
+
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 14px;
+    }
+    .toolbar input {
+      flex: 1; min-width: 190px; padding: 9px 13px; border-radius: 10px;
+      border: 1px solid var(--border); background: #0e1116; color: var(--text); font-size: 0.88rem;
+    }
+    .track-list { display: flex; flex-direction: column; gap: 8px; max-height: 620px; overflow-y: auto; padding-right: 4px; }
+    .track-row {
+      display: grid; grid-template-columns: 34px 46px 1fr auto; gap: 12px; align-items: center;
+      padding: 9px 10px; border-radius: 12px; background: var(--surface-2); border: 1px solid transparent;
+    }
+    .track-row:hover { border-color: #364050; }
+    .track-row.playing { border-color: var(--accent); background: rgba(29, 185, 84, 0.12); }
+    .track-num { color: var(--muted); font-size: 0.82rem; text-align: center; font-weight: 700; }
+    .track-art {
+      width: 46px; height: 46px; border-radius: 8px; object-fit: cover; background: #0e1116;
+      display: grid; place-items: center; font-weight: 800; color: var(--accent); font-size: 0.9rem;
+    }
+    .track-meta { min-width: 0; }
+    .track-name { font-weight: 700; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-artist { font-size: 0.8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-actions { display: flex; align-items: center; gap: 6px; }
+
+    /* Bottom Player */
+    .player-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+      background: rgba(14, 17, 22, 0.96); backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border); padding: 12px 20px;
+      display: grid; grid-template-columns: 1.2fr 1.6fr 1fr; gap: 14px; align-items: center;
+    }
+    @media (max-width: 780px) {
+      .player-bar { grid-template-columns: 1fr; gap: 8px; padding: 10px 14px; }
+      .player-right { display: none; }
+    }
+    .player-now { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .player-center { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .player-controls { display: flex; align-items: center; gap: 10px; }
+    .seek-row { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 440px; font-size: 0.74rem; color: var(--muted); }
+    .seek-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .player-right { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); z-index: 80;
+      display: none; place-items: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      width: 100%; max-width: 720px; max-height: 88vh; overflow-y: auto;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 22px;
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    pre {
+      background: #0a0c0f; border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; overflow-x: auto; font-size: 0.8rem; line-height: 1.5; color: #dbe7ff;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .tab-btn { padding: 7px 12px; font-size: 0.8rem; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+    .tab-btn.active { background: var(--accent); color: #041309; border-color: var(--accent); }
+    .status-banner {
+      font-size: 0.82rem; padding: 9px 12px; border-radius: 10px;
+      background: var(--accent-soft); border: 1px solid rgba(29,185,84,0.3); color: #b7f5cb; margin-bottom: 12px;
+    }
+    .history-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip { font-size: 0.75rem; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-dot">♫</div>
+      <span>VibeSync</span>
+      <span class="badge" id="modeBadge">Public Mode • 50+ Regional Songs</span>
+    </div>
+    <div class="nav-actions">
+      <button class="btn" onclick="openModal('extModal')">🧩 Extension Mode</button>
+      <button class="btn" onclick="openModal('codeModal')">💻 View Java & Extension Code</button>
+      <button class="btn btn-primary" id="spotifyConnectBtn" onclick="openModal('spotifyModal')">Connect Spotify</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Real-Time Mood-to-Playlist</h1>
+      <p>Tell VibeSync your current mood or situation, pick your song language, and stream 50+ matching songs with direct Spotify integration — open to everyone with zero login required.</p>
+      <div class="situation-bar">
+        <input id="situationInput" type="text" placeholder="Describe your situation (e.g., coding late at night, stressed before exam, road trip with friends)..." />
+        <button class="btn btn-primary" onclick="detectSituationMood()">✨ Detect Mood</button>
+      </div>
+      <div id="situationResult" style="margin-top:10px; font-size:0.86rem; color:#8ff0af; display:none;"></div>
+    </section>
+
+    <div class="section-title">
+      <span>1. Choose Your Current Mood</span>
+      <span class="sub" id="selectedMoodLabel">Selected: Happy</span>
+    </div>
+    <div class="grid-moods" id="moodGrid"></div>
+
+    <div class="section-title">
+      <span>2. Choose Song Language</span>
+      <span class="sub" id="selectedLangLabel">Selected: Kannada</span>
+    </div>
+    <div class="lang-row" id="langRow"></div>
+
+    <section class="workspace">
+      <div class="panel">
+        <h3>
+          <span>Spotify Playlist Embed</span>
+          <span class="badge">Zero-Login</span>
+        </h3>
+        <p style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;">
+          Full regional Spotify playlist matching your language & vibe. Anyone can play directly here or open in Spotify.
+        </p>
+        <div class="spotify-embed-wrap" id="spotifyEmbedWrap"></div>
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+          <a id="openSpotifyPlaylistLink" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="display:inline-block;">Open Full Playlist on Spotify ↗</a>
+          <button class="btn btn-sm" id="savePlaylistBtn" onclick="savePlaylistToSpotify()">💾 Save 50 Songs to My Spotify</button>
+        </div>
+        <div style="margin-top:16px; border-top:1px solid var(--border); padding-top:12px;">
+          <div style="font-size:0.84rem; font-weight:700;">Session Mood History</div>
+          <div class="history-chips" id="historyChips"><span class="chip">No history yet</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="toolbar">
+          <div>
+            <h3 style="margin-bottom:2px;" id="playlistHeading">Happy • Kannada (50+ Songs)</h3>
+            <div style="font-size:0.8rem; color:var(--muted);" id="sourceInfo">Loading 50+ songs...</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input id="filterInput" type="text" placeholder="Filter songs or artists..." oninput="renderTracks()" />
+            <button class="btn btn-sm" onclick="shuffleTracks()">🔀 Shuffle</button>
+            <button class="btn btn-sm" onclick="loadTracks(true)">🔄 Refresh 50</button>
+          </div>
+        </div>
+        <div class="track-list" id="trackList"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="player-bar">
+    <div class="player-now">
+      <div class="track-art" id="playerArt">♫</div>
+      <div class="track-meta">
+        <div class="track-name" id="playerTitle">Select any song to play</div>
+        <div class="track-artist" id="playerArtist">VibeSync Public Audio Engine</div>
+      </div>
+    </div>
+    <div class="player-center">
+      <div class="player-controls">
+        <button class="btn btn-sm" onclick="prevTrack()">⏮</button>
+        <button class="btn btn-primary btn-sm" id="playPauseBtn" onclick="togglePlay()">▶ Play</button>
+        <button class="btn btn-sm" onclick="nextTrack()">⏭</button>
+        <button class="btn btn-sm" onclick="skipNotMyVibe()" title="Not my vibe">👎 Skip</button>
+      </div>
+      <div class="seek-row">
+        <span id="curTime">0:00</span>
+        <input id="seekBar" type="range" min="0" max="100" value="0" oninput="seekAudio(this.value)" />
+        <span id="durTime">0:30</span>
+      </div>
+    </div>
+    <div class="player-right">
+      <span style="font-size:0.8rem; color:var(--muted);">🔊</span>
+      <input id="volBar" type="range" min="0" max="1" step="0.05" value="0.85" style="width:90px; accent-color:var(--accent);" oninput="setVolume(this.value)" />
+      <a id="playerSpotifyLink" href="https://open.spotify.com" target="_blank" rel="noopener" class="btn btn-sm">Spotify ↗</a>
+    </div>
+  </footer>
+
+  <!-- Spotify PKCE Connect Modal -->
+  <div class="modal-backdrop" id="spotifyModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Connect Spotify Account (Optional PKCE)</h2>
+        <button class="btn btn-sm" onclick="closeModal('spotifyModal')">✕</button>
+      </div>
+      <div class="status-banner">
+        <strong>Everyone already has access!</strong> Public Mode works for unlimited users with 50+ regional songs and Spotify embeds. Connect a Spotify Client ID only if you want to save playlists directly into your Spotify account.
+      </div>
+      <label style="display:block; font-size:0.84rem; margin-bottom:6px;">Your Redirect URI (add this in Spotify Developer Dashboard):</label>
+      <div style="display:flex; gap:8px; margin-bottom:14px;">
+        <input id="redirectUriBox" readonly style="flex:1; padding:9px 12px; border-radius:10px; border:1px solid var(--border); background:#0a0c0f; color:#9ef0b9;" />
+        <button class="btn btn-sm" onclick="copyRedirectUri()">Copy</button>
+      </div>
+      <label style="display:block; font-size:0.84rem; margin-bottom:6px;">Spotify App Client ID:</label>
+      <input id="clientIdInput" placeholder="Paste your 32-character Spotify Client ID" style="width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#0a0c0f; color:var(--text); margin-bottom:14px;" />
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="startSpotifyPKCE()">Authorize with Spotify</button>
+        <button class="btn" onclick="disconnectSpotify()">Disconnect / Use Public Mode</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Extension Simulator Modal -->
+  <div class="modal-backdrop" id="extModal">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-head">
+        <h2>🧩 Chrome Extension Popup</h2>
+        <button class="btn btn-sm" onclick="closeModal('extModal')">✕</button>
+      </div>
+      <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
+        Simulate active browser tabs to auto-detect mood and sync straight to VibeSync.
+      </p>
+      <label style="font-size:0.82rem; display:block; margin-bottom:6px;">Active Browser Tab:</label>
+      <select id="simTabSelect" style="width:100%; padding:10px; border-radius:10px; background:#0a0c0f; color:var(--text); border:1px solid var(--border); margin-bottom:12px;">
+        <option value="focus">github.com — Coding Java Project (→ Focus / Study)</option>
+        <option value="stressed">vtu.ac.in — Exam Timetable Portal (→ Stressed / Calm)</option>
+        <option value="happy">instagram.com — Friends Trip Reels (→ Happy)</option>
+        <option value="drive">youtube.com — Rainy Night Drive (→ Late-Night Drive)</option>
+        <option value="energetic">strava.com — Evening Gym Session (→ Energetic / Workout)</option>
+      </select>
+      <label style="font-size:0.82rem; display:block; margin-bottom:6px;">Preferred Language:</label>
+      <select id="simLangSelect" style="width:100%; padding:10px; border-radius:10px; background:#0a0c0f; color:var(--text); border:1px solid var(--border); margin-bottom:14px;">
+        <option>Kannada</option><option>Hindi</option><option>Tamil</option><option>Telugu</option><option>Malayalam</option><option>English</option><option>Mix</option>
+      </select>
+      <button class="btn btn-primary" style="width:100%;" onclick="applyExtensionSim()">Sync Tab Mood & Play 50+ Songs</button>
+    </div>
+  </div>
+
+  <!-- Java & Extension Code Viewer Modal -->
+  <div class="modal-backdrop" id="codeModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>💻 Java Backend & Chrome Extension Code</h2>
+        <button class="btn btn-sm" onclick="closeModal('codeModal')">✕</button>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="showCodeTab('controller', this)">MoodController.java</button>
+        <button class="tab-btn" onclick="showCodeTab('analyzer', this)">MoodAnalyzerService.java</button>
+        <button class="tab-btn" onclick="showCodeTab('spotify', this)">SpotifyService.java</button>
+        <button class="tab-btn" onclick="showCodeTab('manifest', this)">manifest.json</button>
+      </div>
+      <pre id="codeDisplay"></pre>
+    </div>
+  </div>
+
+  <audio id="audioEl"></audio>
+
+  <script>
+    const MOODS = [
+      { id: "happy", name: "Happy", emoji: "😄", desc: "Upbeat & feel-good", keywords: ["happy", "party", "celebrate", "exam over", "good", "joy", "excited", "win", "trip"] },
+      { id: "sad", name: "Sad / Heartbreak", emoji: "💔", desc: "Emotional & soulful", keywords: ["sad", "heartbreak", "breakup", "cry", "miss", "alone", "lonely", "hurt"] },
+      { id: "chill", name: "Chill / Lo-Fi", emoji: "🎧", desc: "Relaxed & mellow", keywords: ["chill", "relax", "lofi", "lo-fi", "vibe", "rain", "coffee", "evening"] },
+      { id: "energetic", name: "Energetic / Workout", emoji: "⚡", desc: "Mass beats & gym", keywords: ["gym", "workout", "run", "energy", "mass", "dance", "pump", "hype"] },
+      { id: "focus", name: "Focus / Study", emoji: "📚", desc: "Coding & deep work", keywords: ["study", "code", "coding", "focus", "work", "assignment", "project", "viva"] },
+      { id: "stressed", name: "Stressed / Calm", emoji: "🌿", desc: "Peaceful & soothing", keywords: ["stress", "stressed", "anxious", "tension", "tired", "exam", "calm", "peace"] },
+      { id: "drive", name: "Late-Night Drive", emoji: "🌙", desc: "Highway & midnight", keywords: ["night", "drive", "car", "bike", "midnight", "highway", "long drive"] },
+      { id: "romantic", name: "Romantic", emoji: "❤️", desc: "Love & melodies", keywords: ["love", "romantic", "crush", "date", "couple", "melody"] }
+    ];
+
+    const LANGUAGES = ["Kannada", "Hindi", "Tamil", "Telugu", "Malayalam", "English", "Mix"];
+
+    // Verified public Spotify playlists for zero-login regional playback
+    const SPOTIFY_EMBEDS = {
+      Kannada: "37i9dQZF1DX6q9F5z4g6u7",
+      Hindi: "37i9dQZF1DX0XUfTFmNBRM",
+      Tamil: "37i9dQZF1DX1i3hvzHpcQV",
+      Telugu: "37i9dQZF1DX44F1QWqYoaV",
+      Malayalam: "37i9dQZF1DX2x1COalpsUi",
+      English: "37i9dQZF1DXcBWIGoYBM5M",
+      Mix: "37i9dQZF1DX0XUfTFmNBRM"
+    };
+
+    const SEARCH_TERMS = {
+      Kannada: { happy: "Kannada hit songs", sad: "Kannada sad melody songs", chill: "Kannada melody songs", energetic: "Kannada mass dance songs", focus: "Kannada acoustic instrumental", stressed: "Kannada peaceful melody", drive: "Kannada road trip melody", romantic: "Kannada romantic love songs" },
+      Hindi: { happy: "Bollywood party happy songs", sad: "Arijit Singh sad songs", chill: "Hindi lofi chill songs", energetic: "Bollywood workout dance songs", focus: "Hindi acoustic study instrumental", stressed: "Hindi peaceful soothing songs", drive: "Hindi long drive songs", romantic: "Bollywood romantic love songs" },
+      Tamil: { happy: "Anirudh Tamil hit songs", sad: "Tamil sad melody songs", chill: "AR Rahman Tamil chill songs", energetic: "Tamil kuthu mass songs", focus: "Tamil instrumental melody", stressed: "Ilaiyaraaja calm Tamil songs", drive: "Tamil night drive melody", romantic: "Tamil romantic love songs" },
+      Telugu: { happy: "Telugu hit party songs", sad: "Telugu sad heartbreak songs", chill: "Telugu melody chill songs", energetic: "Telugu mass dance songs", focus: "Telugu acoustic melody", stressed: "Telugu soothing melody", drive: "Telugu highway melody", romantic: "Telugu romantic love songs" },
+      Malayalam: { happy: "Malayalam hit feel good songs", sad: "Malayalam sad melody songs", chill: "Malayalam chill melody", energetic: "Malayalam energetic dance songs", focus: "Malayalam acoustic calm", stressed: "Malayalam peaceful songs", drive: "Malayalam rain drive songs", romantic: "Malayalam romantic love songs" },
+      English: { happy: "Pop feel good hits", sad: "English sad pop ballads", chill: "Lofi chill beats", energetic: "Workout hip hop pop hits", focus: "Deep focus study instrumental", stressed: "Calm acoustic ambient", drive: "Synthwave midnight drive", romantic: "English romantic love songs" },
+      Mix: { happy: "Indian pop Kannada Hindi hits", sad: "Indian sad melody songs", chill: "Indian lofi chill mix", energetic: "Indian party workout hits", focus: "Study lofi instrumental", stressed: "Calm soothing Indian melody", drive: "Indian road trip hits", romantic: "Indian romantic melody hits" }
+    };
+
+    // Guaranteed regional offline/supplement vault so every language ALWAYS reaches 50+ songs
+    const REGIONAL_VAULT = {
+      Kannada: [
+        ["Belageddu", "Vijay Prakash • Kirik Party"], ["Singara Siriye", "Vijay Prakash • Kantara"], ["Dwapara", "Jaskaran Singh • Krishnam Pranaya Sakhi"],
+        ["Sapta Sagaradaache Ello", "Kapil Kapilan • Charan Raj"], ["Ninna Gungalli", "Sanjith Hegde • Sarkari Hi. Pra. Shaale"], ["Mayavi", "Sonu Nigam • Sanjith Hegde"],
+        ["Kanasina Loka", "Armaan Malik • Mungaru Male"], ["Anisuthide", "Sonu Nigam • Mungaru Male"], ["Mungaru Maleye", "Sonu Nigam • Mano Murthy"],
+        ["Paravashanadenu", "Sonu Nigam • Paramathma"], ["Ninnindale", "Sonu Nigam • Milana"], ["Salaam Rocky Bhai", "Vijay Prakash • KGF"],
+        ["Dheera Dheera", "Ananya Bhat • KGF"], ["Toofan", "Sandesh Datta Naik • KGF 2"], ["Mehabooba", "Ananya Bhat • KGF 2"],
+        ["Chuttu Chuttu", "Ravindra Soragavi • Raambo 2"], ["Ra Ra Rakkamma", "Nakash Aziz • Vikrant Rona"], ["Tagaru Banthu Tagaru", "Anthony Daasan • Tagaru"],
+        ["Kariya I Love You", "Chandan Shetty • Duniya"], ["Kavithe Kavithe", "Vijay Prakash • Gaalipata"], ["Minchagi Neenu", "Sonu Nigam • Gaalipata"],
+        ["Ninna Danigaagi", "Shreya Ghoshal • Savaari 2"], ["Usire Usire", "Rajesh Krishnan • Huchcha"], ["Jotheyali", "S. P. Balasubrahmanyam • Geetha"],
+        ["Santhoshakke", "S. P. Balasubrahmanyam • Geetha"], ["Aakashadaage", "Sonu Nigam • Gaalipata"], ["Neene Modalu Neene Kone", "Shreya Ghoshal • Kiss"],
+        ["Kagadada Doniyalli", "Vasuki Vaibhav • Kirik Party"], ["Thirboki Jeevana", "B. Ajaneesh Loknath • Kirik Party"], ["Hey Who Are You", "Bharath BJ • Kirik Party"],
+        ["Katheyonda Helide", "Varun Ramachandra • Kirik Party"], ["Onde Samane", "Sanjith Hegde • Dia"], ["Soul of Dia", "B. Ajaneesh Loknath • Dia"],
+        ["Yeno Yeno Aagide", "Rajesh Krishnan • Googly"], ["Bisilu Kudureyondu", "Rajesh Krishnan • Googly"], ["Neenire Saniha", "Shreya Ghoshal • Kirik Party"],
+        ["Bombe Helutaite", "Vijay Prakash • Raajakumara"], ["Appu Dance", "Santosh Venky • Raajakumara"], ["Yaakingagidhe", "Puneeth Rajkumar • Raajakumara"],
+        ["Ee Sanje Yakagide", "Sonu Nigam • Geleya"], ["Maleyali Jotheyali", "Sonu Nigam • Maleyali Jotheyali"], ["Yenagali Munde Saagu Nee", "Sonu Nigam • Mussanje Maathu"],
+        ["Mussanje Mathali", "Sridhar V Sambhram • Mussanje Maathu"], ["Kaanadante Maayavadanu", "Puneeth Rajkumar • Chalisuva Modagalu"], ["Huttidare Kannada Nadalli", "Dr. Rajkumar • Aakasmika"],
+        ["Baare Baare", "P. B. Sreenivas • Naagarahaavu"], ["Naguva Nayana", "S. P. Balasubrahmanyam • Pallavi Anupallavi"], ["O Meghave", "Sanjith Hegde • Love Mocktail"],
+        ["Kanna Haniyondhu", "Raghu Dixit • Love Mocktail"], ["Love You Chinna", "Shruthi VS • Love Mocktail"]
+      ],
+      Hindi: [
+        ["Kesariya", "Arijit Singh • Brahmastra"], ["Tum Hi Ho", "Arijit Singh • Aashiqui 2"], ["Apna Bana Le", "Arijit Singh • Bhediya"],
+        ["Chaleya", "Arijit Singh • Jawan"], ["Satranga", "Arijit Singh • Animal"], ["Heeriye", "Jasleen Royal & Arijit Singh"],
+        ["Raataan Lambiyan", "Jubin Nautiyal • Shershaah"], ["Channa Mereya", "Arijit Singh • Ae Dil Hai Mushkil"], ["Agar Tum Saath Ho", "Alka Yagnik & Arijit Singh"],
+        ["Kun Faya Kun", "A.R. Rahman • Rockstar"], ["Ilahi", "Arijit Singh • Yeh Jawaani Hai Deewani"], ["Badtameez Dil", "Benny Dayal • YJHD"],
+        ["Kabira", "Tochi Raina & Rekha Bhardwaj"], ["Subhanallah", "Sreeram & Shilpa Rao"], ["Kar Gayi Chull", "Badshah • Kapoor & Sons"],
+        ["Kala Chashma", "Amar Arshi & Neha Kakkar"], ["Zinda", "Siddharth Mahadevan • Bhaag Milkha Bhaag"], ["Sultan Title Track", "Sukhwinder Singh • Sultan"],
+        ["Apna Time Aayega", "Ranveer Singh • Gully Boy"], ["Tera Ban Jaunga", "Akhil Sachdeva • Kabir Singh"], ["Bekhayali", "Sachet Tandon • Kabir Singh"],
+        ["Shayad", "Arijit Singh • Love Aaj Kal"], ["Ghungroo", "Arijit Singh & Shilpa Rao • War"], ["Makhna", "Tanishk Bagchi • Drive"],
+        ["Dil Dhadakne Do", "Priyanka Chopra & Farhan Akhtar"], ["Senorita", "Farhan Akhtar • ZNMD"], ["Khwabon Ke Parindey", "Mohit Chauhan • ZNMD"],
+        ["Sooraj Dooba Hain", "Arijit Singh • Roy"], ["Safarnama", "Lucky Ali • Tamasha"], ["O Saathi", "Atif Aslam • Baaghi 2"],
+        ["Pehla Nasha", "Udit Narayan • Jo Jeeta Wohi Sikandar"], ["Tujh Mein Rab Dikhta Hai", "Roop Kumar Rathod"], ["Kal Ho Naa Ho", "Sonu Nigam"],
+        ["Suraj Hua Maddham", "Sonu Nigam & Alka Yagnik"], ["Tere Bina", "A.R. Rahman • Guru"], ["Nadaan Parinde", "Mohit Chauhan • Rockstar"],
+        ["Phir Se Ud Chala", "Mohit Chauhan • Rockstar"], ["Iktara", "Kavita Seth • Wake Up Sid"], ["Kaisi Hai Yeh Rut", "Srinivas • Dil Chahta Hai"],
+        ["Dil Chahta Hai", "Shankar Mahadevan"], ["Mitwa", "Shafqat Amanat Ali • KANK"], ["Ranjha", "B Praak & Jasleen Royal"],
+        ["Tera Yaar Hoon Main", "Arijit Singh"], ["Ve Maahi", "Arijit Singh • Kesari"], ["Khairiyat", "Arijit Singh • Chhichhore"],
+        ["Hawayein", "Arijit Singh • JHMS"], ["Zaalima", "Arijit Singh • Raees"], ["Pee Loon", "Mohit Chauhan"],
+        ["Tu Jaane Na", "Atif Aslam"], ["O Maahi", "Arijit Singh • Dunki"]
+      ],
+      Tamil: [
+        ["Why This Kolaveri Di", "Dhanush & Anirudh"], ["Arabic Kuthu", "Anirudh & Jonita Gandhi"], ["Naa Ready", "Vijay & Anirudh • Leo"],
+        ["Vaathi Coming", "Anirudh • Master"], ["Kaavaalaa", "Shilpa Rao & Anirudh • Jailer"], ["Hukum", "Anirudh • Jailer"],
+        ["Munbe Vaa", "Shreya Ghoshal • Sillunu Oru Kaadhal"], ["Vaseegara", "Bombay Jayashri • Minnale"], ["Nenjukkul Peidhidum", "Hariharan • Vaaranam Aayiram"],
+        ["New York Nagaram", "A.R. Rahman • Sillunu Oru Kaadhal"], ["Uyire Uyire", "Hariharan • Bombay"], ["Pachai Nirame", "Hariharan • Alaipayuthey"],
+        ["Snehithane", "Sadhana Sargam • Alaipayuthey"], ["Enna Solla Pogirai", "Shankar Mahadevan"], ["Kannathil Muthamittal", "Chinmayi • A.R. Rahman"],
+        ["Rowdy Baby", "Dhanush & Dhee • Maari 2"], ["Enjoy Enjaami", "Dhee & Arivu"], ["Katchi Sera", "Sai Abhyankkar"],
+        ["Aasa Kooda", "Sai Abhyankkar"], ["Kanmani Anbodu", "Kamal Haasan • Guna"], ["Thenpandi Cheemayile", "Ilaiyaraaja • Nayakan"],
+        ["Sundari Kannal", "S. P. Balasubrahmanyam • Thalapathi"], ["Mandram Vandha", "S. P. Balasubrahmanyam • Mouna Ragam"], ["Poongatrile", "Unni Menon • Uyire"],
+        ["Thalli Pogathey", "Sid Sriram • AYM"], ["Ennodu Nee Irundhaal", "Sid Sriram • I"], ["Maruvaarthai", "Sid Sriram • ENPT"],
+        ["Kadhaippoma", "Sid Sriram • Oh My Kadavule"], ["Selfie Pulla", "Vijay & Anirudh • Kaththi"], ["Aaluma Doluma", "Anirudh • Vedalam"],
+        ["Don'u Don'u Don'u", "Anirudh • Maari"], ["Vikram Title Track", "Anirudh • Vikram"], ["Pathala Pathala", "Kamal Haasan • Vikram"],
+        ["Megham Karukatha", "Dhanush • Thiruchitrambalam"], ["Thenmozhi", "Santhosh Narayanan"], ["Thaai Kelavi", "Dhanush & Anirudh"],
+        ["Oru Maalai", "Karthik • Ghajini"], ["Suttum Vizhi", "Sriram Parthasarathy • Ghajini"], ["Hosanna", "Vijay Prakash • VTV"],
+        ["Mannipaaya", "A.R. Rahman & Shreya Ghoshal"], ["Aaromale", "Alphons Joseph • VTV"], ["Anbil Avan", "Devan Ekambaram • VTV"],
+        ["Yaanji", "Anirudh & Shakthisree Gopalan"], ["Idhazhin Oram", "Ajesh & Anirudh • 3"], ["Po Nee Po", "Mohit Chauhan • 3"],
+        ["Kannazhaga", "Dhanush & Shruti Haasan • 3"], ["Vennilave Vennilave", "Hariharan • Minsara Kanavu"], ["Malargale", "K. S. Chithra • Love Birds"],
+        ["Narumugaye", "P. Unnikrishnan • Iruvar"], ["Pudhu Vellai Mazhai", "Sujatha • Roja"]
+      ],
+      Telugu: [
+        ["Naatu Naatu", "Rahul Sipligunj • RRR"], ["Butta Bomma", "Armaan Malik • Ala Vaikunthapurramuloo"], ["Samajavaragamana", "Sid Sriram • AVPL"],
+        ["Srivalli", "Sid Sriram • Pushpa"], ["Oo Antava", "Indravathi Chauhan • Pushpa"], ["Inkem Inkem", "Sid Sriram • Geetha Govindam"],
+        ["Kalaavathi", "Sid Sriram • Sarkaru Vaari Paata"], ["Natu Natu Mass Mix", "M.M. Keeravaani • RRR"], ["Ramuloo Ramulaa", "Anurag Kulkarni • AVPL"],
+        ["Seeti Maar", "Jaspreet Jasz • DJ"], ["Mind Block", "Blaaze • Sarileru Neekevvaru"], ["Saami Saami", "Mounika Yadav • Pushpa"],
+        ["Kurchi Madathapetti", "Sahithi Chaganti • Guntur Kaaram"], ["Chuttamalle", "Shilpa Rao • Devara"], ["Fear Song", "Anirudh • Devara"],
+        ["Nuvvostanante", "Chitra • Varsham"], ["Mellaga", "S. P. B. Charan • Varsham"], ["Nammaka Tappani", "Sagar • Bommarillu"],
+        ["Appudo Ippudo", "Siddharth • Bommarillu"], ["Aakasam Ammayaithe", "Shankar Mahadevan • Gabbar Singh"], ["Kevvu Keka", "Mamta Sharma • Gabbar Singh"],
+        ["Maguva Maguva", "Sid Sriram • Vakeel Saab"], ["Undiporaadhey", "Sid Sriram • Hushaaru"], ["Priyathama Priyathama", "Chinmayi • Majili"],
+        ["Yenti Yenti", "Chinmayi • Geetha Govindam"], ["Vachinde", "Madhu Priya • Fidaa"], ["Hey Pillagada", "Sinov Raj • Fidaa"],
+        ["Nee Kannu Neeli Samudram", "Javed Ali • Uppena"], ["Rangamma Mangamma", "M.M. Manasi • Rangasthalam"], ["Jigelu Rani", "Rela Kumar • Rangasthalam"],
+        ["Yentha Sakkagunnave", "Devi Sri Prasad • Rangasthalam"], ["Telusa Telusa", "Jubin Nautiyal • Sarrainodu"], ["Blockbuster", "Shreya Ghoshal • Sarrainodu"],
+        ["Dosti", "Hemachandra • RRR"], ["Komuram Bheemudo", "Kaala Bhairava • RRR"], ["Oh Sita Hey Rama", "SPB Charan • Sita Ramam"],
+        ["Inthandham", "SPB Charan • Sita Ramam"], ["Kaanunna Kalyanam", "Anurag Kulkarni • Sita Ramam"], ["Darshana (Telugu)", "Hesham Abdul Wahab"],
+        ["Ninnu Kori", "Chitra • Gharshana"], ["Cheliya Cheliya", "Harini • Gharshana"], ["Aaradugula Bullettu", "Vijay Prakash • Attarintiki Daredi"],
+        ["Bapu Gari Bommo", "Shankar Mahadevan"], ["Pilla Raa", "Anurag Kulkarni • RX 100"], ["Adiga Adiga", "Sid Sriram • Ninnu Kori"],
+        ["Unnatundi Gundey", "Karthik • Ninnu Kori"], ["Chitti", "Ram Miriyala • Jathi Ratnalu"], ["Maate Vinadhuga", "Sid Sriram • Taxiwaala"],
+        ["Ammaye Sannaga", "Udit Narayan • Kushi"], ["Ye Mera Jaha", "KK • Kushi"]
+      ],
+      Malayalam: [
+        ["Jimikki Kammal", "Vineeth Sreenivasan • Velipadinte Pusthakam"], ["Malare", "Vijay Yesudas • Premam"], ["Darshana", "Hesham Abdul Wahab • Hridayam"],
+        ["Illuminati", "Dabzee • Aavesham"], ["Kudukku", "Vineeth Sreenivasan • Love Action Drama"], ["Jeevamshamayi", "K. S. Harisankar • Theevandi"],
+        ["Aaradhike", "Sooraj Santhosh • Ambili"], ["Uyire", "Sid Sriram • Minnal Murali"], ["Kuthanthram", "Vedan • Manjummel Boys"],
+        ["Nebulakal", "Pradeep Kumar • Manjummel Boys"], ["Telangana Bommalu", "Sushin Shyam • Aavesham"], ["Armadham", "Pranavam Sasi • Aavesham"],
+        ["Entammede Jimikki", "Shaan Rahman"], ["Appangal Embadum", "Anna Katharina • Ustad Hotel"], ["Vaathilil Aa Vaathilil", "Haricharan • Ustad Hotel"],
+        ["Thaniye Mizhikal", "Sooraj Santhosh • Guppy"], ["Mazha Paadum", "Haricharan • Sunday Holiday"], ["Pavizha Mazha", "K. S. Harisankar • Athiran"],
+        ["Nokki Nokki", "Abhay Jodhpurkar • Jomonte Suvisheshangal"], ["Neelaakasham", "Rex Vijayan • NPCB"], ["Thaazhvaram", "Sushin Shyam • NPCB"],
+        ["Aluva Puzha", "Vineeth Sreenivasan • Premam"], ["Rockaankuthu", "Anirudh • Premam"], ["Kalippu", "Murali Gopy • Premam"],
+        ["Scene Contra", "Shabareesh Varma • Premam"], ["Manikya Malaraya Poovi", "Vineeth Sreenivasan"], ["Poomaram", "Faisal Razi • Poomaram"],
+        ["Lailakame", "Haricharan • Ezra"], ["Thambiraan", "Sushin Shyam • Ezra"], ["Parayuvaan", "Sid Sriram • Ishq"],
+        ["Aayiram Kannumaai", "K. J. Yesudas • Nokkethadhoorathu"], ["Harimuraleeravam", "K. J. Yesudas • Aaram Thampuran"], ["Devasangeetham", "K. J. Yesudas • Guru"],
+        ["Pramadavanam", "K. J. Yesudas • His Highness Abdullah"], ["Oru Pushpam Mathramen", "K. J. Yesudas"], ["Kandu Randu Kannu", "Shaan Rahman"],
+        ["Onakka Munthiri", "Divya Vineeth • Hridayam"], ["Pottu Thotta Pournami", "Sachin Balu • Hridayam"], ["Nagumo", "Arvind Venugopal • Hridayam"],
+        ["Puthiyoru Lokam", "Vimal Roy • Hridayam"], ["Mini Maharani", "Kapil Kapilan • Premalu"], ["Telangana Bommalu", "Sushin Shyam"],
+        ["Jaada", "Sreenath Bhasi • Aavesham"], ["Odimaga", "Dabzee • Aavesham"], ["Kiliye Kiliye", "S. Janaki • Aa Raathri"],
+        ["Karale Nin Kai Pidichal", "P. Jayachandran • Devadoothan"], ["Poove Sempoove", "K. J. Yesudas"], ["Vennila Chandanakinnam", "M. G. Sreekumar"],
+        ["Chingamasam", "Shankar Mahadevan • Meesa Madhavan"], ["Ente Ellam Ellam Alle", "K. J. Yesudas • Meesa Madhavan"]
+      ],
+      English: [
+        ["Blinding Lights", "The Weeknd"], ["Levitating", "Dua Lipa"], ["Shape of You", "Ed Sheeran"],
+        ["Starboy", "The Weeknd & Daft Punk"], ["As It Was", "Harry Styles"], ["Heat Waves", "Glass Animals"],
+        ["Someone You Loved", "Lewis Capaldi"], ["Sunflower", "Post Malone & Swae Lee"], ["Believer", "Imagine Dragons"],
+        ["Thunder", "Imagine Dragons"], ["Counting Stars", "OneRepublic"], ["Night Changes", "One Direction"],
+        ["Perfect", "Ed Sheeran"], ["Photograph", "Ed Sheeran"], ["Lovely", "Billie Eilish & Khalid"],
+        ["Birds of a Feather", "Billie Eilish"], ["Espresso", "Sabrina Carpenter"], ["Cruel Summer", "Taylor Swift"],
+        ["Anti-Hero", "Taylor Swift"], ["Blank Space", "Taylor Swift"], ["Flowers", "Miley Cyrus"],
+        ["Stay", "The Kid LAROI & Justin Bieber"], ["Peaches", "Justin Bieber"], ["Uptown Funk", "Mark Ronson & Bruno Mars"],
+        ["Locked Out of Heaven", "Bruno Mars"], ["Die With A Smile", "Lady Gaga & Bruno Mars"], ["Viva La Vida", "Coldplay"],
+        ["Yellow", "Coldplay"], ["Fix You", "Coldplay"], ["A Sky Full of Stars", "Coldplay"],
+        ["Hymn for the Weekend", "Coldplay"], ["Closer", "The Chainsmokers & Halsey"], ["Something Just Like This", "Coldplay & Chainsmokers"],
+        ["Wake Me Up", "Avicii"], ["The Nights", "Avicii"], ["Levels", "Avicii"],
+        ["Faded", "Alan Walker"], ["Alone", "Alan Walker"], ["Lose Yourself", "Eminem"],
+        ["Till I Collapse", "Eminem"], ["Stronger", "Kanye West"], ["Eye of the Tiger", "Survivor"],
+        ["Hall of Fame", "The Script"], ["Demons", "Imagine Dragons"], ["Sweater Weather", "The Neighbourhood"],
+        ["Dandelions", "Ruth B."], ["Until I Found You", "Stephen Sanchez"], ["Golden Hour", "JVKE"],
+        ["Daylight", "David Kushner"], ["Save Your Tears", "The Weeknd"]
+      ]
+    };
+
+    const CODE_SNIPPETS = {
+      controller: `package com.vibesync.controller;
+
+import com.vibesync.model.Song;
+import com.vibesync.service.MoodAnalyzerService;
+import com.vibesync.service.MoodAnalyzerService.MoodResult;
+import com.vibesync.service.SpotifyService;
+import org.springframework.web.bind.annotation.*;
+import java.util.*;
+
+@RestController
+@RequestMapping("/api")
+@CrossOrigin(origins = "*", allowedHeaders = "*", methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.OPTIONS})
+public class MoodController {
+
+    private final MoodAnalyzerService moodAnalyzer;
+    private final SpotifyService spotifyService;
+
+    public MoodController(MoodAnalyzerService moodAnalyzer, SpotifyService spotifyService) {
+        this.moodAnalyzer = moodAnalyzer;
+        this.spotifyService = spotifyService;
+    }
+
+    @GetMapping("/playlist")
+    public Map<String, Object> getPlaylist(
+            @RequestParam(defaultValue = "happy") String mood,
+            @RequestParam(defaultValue = "Kannada") String language,
+            @RequestParam(defaultValue = "50") int limit) {
+
+        String safeMood = spotifyService.normalizeMood(mood);
+        String safeLang = spotifyService.normalizeLanguage(language);
+        List<Song> songs = spotifyService.fetchRegionalTracks(safeMood, safeLang, Math.max(limit, 50));
+        return Map.of("mood", safeMood, "language", safeLang, "count", songs.size(), "tracks", songs);
+    }
+
+    @PostMapping("/detect-mood")
+    public Map<String, String> detectMood(@RequestBody(required = false) Map<String, String> body) {
+        String text = body == null ? "" : body.getOrDefault("situation", "");
+        MoodResult result = moodAnalyzer.analyzeWithReason(text);
+        return Map.of("situation", text, "detectedMood", result.mood(), "reason", result.reason());
+    }
+}`,
+      analyzer: `package com.vibesync.service;
+
+import org.springframework.stereotype.Service;
+import java.util.*;
+
+@Service
+public class MoodAnalyzerService {
+
+    public record MoodResult(String mood, String reason) {}
+
+    // Weighted phrase + keyword rules across all 8 moods:
+    // happy, stressed, focus, sad, energetic, drive, romantic, chill
+    public MoodResult analyzeWithReason(String situation) {
+        // Scores multi-word phrases (+5) and word-boundary keywords (+2)
+        // with context handling (e.g. "exam over" -> happy, "before exam" -> stressed)
+        // and returns both the detected mood and a short human-readable reason.
+        ...
+    }
+}`,
+      spotify: `package com.vibesync.service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.vibesync.model.Song;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+import java.util.*;
+
+@Service
+public class SpotifyService {
+
+    public List<Song> fetchRegionalTracks(String mood, String language, int minCount) {
+        // 1. Queries public iTunes India Search API:
+        //    https://itunes.apple.com/search?country=IN&media=music&limit=50&term=...
+        //    extracting title, artist, artworkUrl100, previewUrl, and Spotify search link.
+        // 2. Deduplicates and supplements with the built-in regional fallback catalog
+        //    (Kannada, Hindi, Tamil, Telugu, Malayalam, English, Mix) to guarantee 50+ tracks.
+        ...
+    }
+}`,
+      manifest: `{
+  "manifest_version": 3,
+  "name": "VibeSync — Real-Time Mood-to-Playlist",
+  "version": "1.0.0",
+  "description": "Detects your active browser tab mood and launches 50+ regional Spotify songs.",
+  "permissions": ["tabs", "storage"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "VibeSync Mood Player"
+  }
+}`
+    };
+
+    let selectedMood = "happy";
+    let selectedLang = "Kannada";
+    let tracks = [];
+    let currentIndex = -1;
+    let moodHistory = [];
+    let spotifyToken = localStorage.getItem("vibesync_spotify_token") || "";
+
+    const audioEl = document.getElementById("audioEl");
+
+    function isStaticHost() {
+      return window.location.protocol === "file:" ||
+        /(netlify\.app|github\.io|vercel\.app|pages\.dev)$/i.test(window.location.hostname);
+    }
+
+    function applyUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const qMood = (params.get("mood") || "").trim().toLowerCase();
+      const qLang = (params.get("lang") || params.get("language") || "").trim();
+      let synced = false;
+
+      if (qMood && MOODS.some(m => m.id === qMood)) {
+        selectedMood = qMood;
+        synced = true;
+      }
+      if (qLang) {
+        const matchedLang = LANGUAGES.find(l => l.toLowerCase() === qLang.toLowerCase());
+        if (matchedLang) {
+          selectedLang = matchedLang;
+          synced = true;
+        }
+      }
+
+      if (synced) {
+        const mObj = MOODS.find(m => m.id === selectedMood);
+        const box = document.getElementById("situationResult");
+        box.style.display = "block";
+        box.textContent = `Synced from launch parameters: ${mObj.emoji} ${mObj.name} • ${selectedLang} — loading 50+ songs.`;
+        logHistory();
+      }
+    }
+
+    function init() {
+      document.getElementById("redirectUriBox").value = window.location.origin + window.location.pathname;
+      const savedCid = localStorage.getItem("vibesync_client_id");
+      if (savedCid) document.getElementById("clientIdInput").value = savedCid;
+
+      document.getElementById("situationInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") detectSituationMood();
+      });
+
+      handlePKCECallback().then(() => {
+        applyUrlParams();
+        updateSpotifyBadge();
+        renderMoods();
+        renderLangs();
+        updateSpotifyEmbed();
+        loadTracks(false);
+      });
+      showCodeTab("controller", document.querySelector(".tab-btn"));
+
+      audioEl.addEventListener("timeupdate", () => {
+        if (!audioEl.duration) return;
+        const pct = (audioEl.currentTime / audioEl.duration) * 100;
+        document.getElementById("seekBar").value = pct;
+        document.getElementById("curTime").textContent = formatSec(audioEl.currentTime);
+        document.getElementById("durTime").textContent = formatSec(audioEl.duration);
+      });
+      audioEl.addEventListener("ended", () => nextTrack());
+    }
+
+    function renderMoods() {
+      const grid = document.getElementById("moodGrid");
+      grid.innerHTML = MOODS.map(m => `
+        <button class="card-pick ${m.id === selectedMood ? "active" : ""}" onclick="selectMood('${m.id}')">
+          <span class="emoji">${m.emoji}</span>
+          <span class="title">${m.name}</span>
+          <span class="desc">${m.desc}</span>
+        </button>
+      `).join("");
+      const mObj = MOODS.find(m => m.id === selectedMood);
+      document.getElementById("selectedMoodLabel").textContent = "Selected: " + mObj.name;
+    }
+
+    function renderLangs() {
+      const row = document.getElementById("langRow");
+      row.innerHTML = LANGUAGES.map(l => `
+        <button class="lang-pill ${l === selectedLang ? "active" : ""}" onclick="selectLang('${l}')">${l}</button>
+      `).join("");
+      document.getElementById("selectedLangLabel").textContent = "Selected: " + selectedLang;
+    }
+
+    function selectMood(id) {
+      selectedMood = id;
+      renderMoods();
+      logHistory();
+      loadTracks(false);
+    }
+
+    function selectLang(lang) {
+      selectedLang = lang;
+      renderLangs();
+      updateSpotifyEmbed();
+      logHistory();
+      loadTracks(false);
+    }
+
+    function logHistory() {
+      const mObj = MOODS.find(m => m.id === selectedMood);
+      const entry = `${mObj.emoji} ${mObj.name} • ${selectedLang}`;
+      moodHistory = [entry, ...moodHistory.filter(x => x !== entry)].slice(0, 8);
+      document.getElementById("historyChips").innerHTML = moodHistory.map(h => `<span class="chip">${h}</span>`).join("");
+    }
+
+    function updateSpotifyEmbed() {
+      const pid = SPOTIFY_EMBEDS[selectedLang] || SPOTIFY_EMBEDS.Kannada;
+      document.getElementById("spotifyEmbedWrap").innerHTML = `
+        <iframe src="https://open.spotify.com/embed/playlist/${pid}?utm_source=generator&theme=0"
+          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>`;
+      document.getElementById("openSpotifyPlaylistLink").href = `https://open.spotify.com/playlist/${pid}`;
+    }
+
+    async function detectSituationMood() {
+      const raw = document.getElementById("situationInput").value.trim();
+      if (!raw) return;
+      const txt = raw.toLowerCase();
+
+      let matchedId = "";
+      let reason = "";
+
+      if (!isStaticHost()) {
+        try {
+          const res = await fetch("/api/detect-mood", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ situation: raw })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.detectedMood && MOODS.some(m => m.id === data.detectedMood)) {
+              matchedId = data.detectedMood;
+              reason = data.reason || "";
+            }
+          }
+        } catch (e) { /* fall back to local analyzer */ }
+      }
+
+      if (!matchedId) {
+        let best = MOODS[2]; // default Chill
+        let bestScore = 0;
+        for (const m of MOODS) {
+          let score = 0;
+          for (const k of m.keywords) {
+            if (txt.includes(k)) score += k.includes(" ") ? 4 : 2;
+          }
+          if (m.id === "stressed" && (txt.includes("exam over") || txt.includes("exams over"))) {
+            score = Math.max(0, score - 5);
+          }
+          if (score > bestScore) {
+            bestScore = score;
+            best = m;
+          }
+        }
+        matchedId = best.id;
+        reason = bestScore > 0
+          ? `Matched ${best.name} mood cues from your situation.`
+          : "No specific mood keywords detected — defaulting to Chill / Lo-Fi.";
+      }
+
+      const matched = MOODS.find(m => m.id === matchedId) || MOODS[2];
+      selectedMood = matched.id;
+      renderMoods();
+      logHistory();
+      const box = document.getElementById("situationResult");
+      box.style.display = "block";
+      box.textContent = `Detected mood: ${matched.emoji} ${matched.name} — ${reason} Loading 50+ ${selectedLang} songs.`;
+      loadTracks(false);
+    }
+
+    function buildVaultTracks(lang) {
+      let pool = [];
+      if (lang === "Mix") {
+        ["Kannada", "Hindi", "Tamil", "Telugu", "Malayalam", "English"].forEach(l => {
+          pool.push(...REGIONAL_VAULT[l].slice(0, 10));
+        });
+      } else {
+        pool = REGIONAL_VAULT[lang] || REGIONAL_VAULT.Kannada;
+      }
+      return pool.map(([title, artist], idx) => ({
+        id: `vault-${lang}-${idx}`,
+        title,
+        artist,
+        art: "",
+        previewUrl: "",
+        spotifyUrl: `https://open.spotify.com/search/${encodeURIComponent(title + " " + artist.split("•")[0])}`,
+        uri: ""
+      }));
+    }
+
+    async function loadTracks(forceShuffle) {
+      const mObj = MOODS.find(m => m.id === selectedMood);
+      document.getElementById("playlistHeading").textContent = `${mObj.name} • ${selectedLang} (50+ Songs)`;
+      document.getElementById("sourceInfo").textContent = "Fetching 50+ regional songs...";
+      document.getElementById("trackList").innerHTML = `<div style="padding:20px; color:var(--muted);">Loading ${selectedLang} tracks...</div>`;
+
+      const query = (SEARCH_TERMS[selectedLang] && SEARCH_TERMS[selectedLang][selectedMood]) || `${selectedLang} ${selectedMood} songs`;
+      let fetched = [];
+      let usedSpringBackend = false;
+
+      // 1. If user connected Spotify PKCE, fetch 50 live tracks directly from Spotify API
+      if (spotifyToken) {
+        try {
+          const res = await fetch(`https://api.spotify.com/v1/search?q=${encodeURIComponent(query)}&type=track&market=IN&limit=50`, {
+            headers: { Authorization: "Bearer " + spotifyToken }
+          });
+          if (res.ok) {
+            const data = await res.json();
+            fetched = (data.tracks?.items || []).map(t => ({
+              id: t.id,
+              title: t.name,
+              artist: t.artists.map(a => a.name).join(", "),
+              art: t.album?.images?.[2]?.url || t.album?.images?.[0]?.url || "",
+              previewUrl: t.preview_url || "",
+              spotifyUrl: t.external_urls?.spotify || `https://open.spotify.com/track/${t.id}`,
+              uri: t.uri
+            }));
+          }
+        } catch (e) { console.warn("Spotify fetch fallback:", e); }
+      }
+
+      // 2. When served by Spring Boot backend, call /api/playlist first
+      if (fetched.length < 50 && !isStaticHost()) {
+        try {
+          const res = await fetch(`/api/playlist?mood=${encodeURIComponent(selectedMood)}&language=${encodeURIComponent(selectedLang)}&limit=50`);
+          if (res.ok) {
+            const data = await res.json();
+            const apiTracks = (data.tracks || []).map((t, i) => ({
+              id: "api-" + i,
+              title: t.title,
+              artist: t.artist,
+              art: t.artwork || t.art || "",
+              previewUrl: t.previewUrl || "",
+              spotifyUrl: t.spotifyUrl || `https://open.spotify.com/search/${encodeURIComponent(t.title + " " + t.artist)}`,
+              uri: ""
+            }));
+            if (apiTracks.length > 0) {
+              fetched = [...fetched, ...apiTracks];
+              usedSpringBackend = true;
+            }
+          }
+        } catch (e) { /* fall back to direct iTunes India API */ }
+      }
+
+      // 3. Public Zero-Login Engine: fetch 50 real regional songs with audio previews from iTunes India API
+      if (fetched.length < 50) {
+        try {
+          const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&country=IN&media=music&limit=50`);
+          if (res.ok) {
+            const data = await res.json();
+            const itunesTracks = (data.results || []).map(t => ({
+              id: "it-" + t.trackId,
+              title: t.trackName,
+              artist: t.artistName,
+              art: t.artworkUrl100 || "",
+              previewUrl: t.previewUrl || "",
+              spotifyUrl: `https://open.spotify.com/search/${encodeURIComponent(t.trackName + " " + t.artistName)}`,
+              uri: ""
+            }));
+            fetched = [...fetched, ...itunesTracks];
+          }
+        } catch (e) { console.warn("Public API fallback:", e); }
+      }
+
+      // 4. Always merge curated regional vault so count is guaranteed >= 50
+      const vault = buildVaultTracks(selectedLang);
+      const seen = new Set();
+      const merged = [];
+      for (const item of [...fetched, ...vault]) {
+        const key = (item.title + "|" + item.artist).toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          merged.push(item);
+        }
+      }
+
+      tracks = merged.slice(0, Math.max(50, merged.length));
+      if (forceShuffle) shuffleArray(tracks);
+      currentIndex = -1;
+      document.getElementById("sourceInfo").textContent = spotifyToken
+        ? `Showing ${tracks.length} songs • Connected to Spotify Live API`
+        : usedSpringBackend
+          ? `Showing ${tracks.length} songs • Spring Boot API + iTunes India Previews`
+          : `Showing ${tracks.length} songs • Public Zero-Login Engine (Live Previews + Direct Spotify)`;
+      renderTracks();
+    }
+
+    function renderTracks() {
+      const q = document.getElementById("filterInput").value.trim().toLowerCase();
+      const list = document.getElementById("trackList");
+      const filtered = tracks
+        .map((t, idx) => ({ ...t, idx }))
+        .filter(t => !q || t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q));
+
+      list.innerHTML = filtered.map((t, i) => `
+        <div class="track-row ${t.idx === currentIndex ? "playing" : ""}">
+          <div class="track-num">${i + 1}</div>
+          ${t.art ? `<img class="track-art" src="${escapeHtml(t.art)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=\\'track-art\\'>♫</div>'" />` : `<div class="track-art">♫</div>`}
+          <div class="track-meta">
+            <div class="track-name">${escapeHtml(t.title)}</div>
+            <div class="track-artist">${escapeHtml(t.artist)}</div>
+          </div>
+          <div class="track-actions">
+            <button class="btn btn-sm ${t.idx === currentIndex ? "btn-primary" : ""}" onclick="playTrack(${t.idx})">
+              ${t.idx === currentIndex && !audioEl.paused ? "⏸" : "▶"}
+            </button>
+            <a class="btn btn-sm" href="${t.spotifyUrl}" target="_blank" rel="noopener">Spotify ↗</a>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function playTrack(idx) {
+      if (idx < 0 || idx >= tracks.length) return;
+      const t = tracks[idx];
+      currentIndex = idx;
+      document.getElementById("playerTitle").textContent = t.title;
+      document.getElementById("playerArtist").textContent = t.artist;
+      document.getElementById("playerSpotifyLink").href = t.spotifyUrl;
+      const artEl = document.getElementById("playerArt");
+      artEl.innerHTML = t.art ? `<img src="${t.art}" style="width:46px;height:46px;border-radius:8px;object-fit:cover;" />` : "♫";
+
+      if (t.previewUrl) {
+        audioEl.src = t.previewUrl;
+        audioEl.play().catch(() => {});
+        document.getElementById("playPauseBtn").textContent = "⏸ Pause";
+      } else {
+        audioEl.pause();
+        document.getElementById("playPauseBtn").textContent = "↗ Spotify";
+        window.open(t.spotifyUrl, "_blank", "noopener");
+      }
+      renderTracks();
+    }
+
+    function togglePlay() {
+      if (currentIndex === -1 && tracks.length > 0) { playTrack(0); return; }
+      if (!audioEl.src) {
+        const t = tracks[currentIndex];
+        if (t) window.open(t.spotifyUrl, "_blank", "noopener");
+        return;
+      }
+      if (audioEl.paused) {
+        audioEl.play();
+        document.getElementById("playPauseBtn").textContent = "⏸ Pause";
+      } else {
+        audioEl.pause();
+        document.getElementById("playPauseBtn").textContent = "▶ Play";
+      }
+      renderTracks();
+    }
+
+    function nextTrack() { if (tracks.length) playTrack((currentIndex + 1) % tracks.length); }
+    function prevTrack() { if (tracks.length) playTrack((currentIndex - 1 + tracks.length) % tracks.length); }
+    function skipNotMyVibe() { nextTrack(); }
+    function seekAudio(val) { if (audioEl.duration) audioEl.currentTime = (val / 100) * audioEl.duration; }
+    function setVolume(val) { audioEl.volume = parseFloat(val); }
+    function shuffleTracks() { shuffleArray(tracks); renderTracks(); }
+
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    // Spotify PKCE OAuth Flow
+    async function startSpotifyPKCE() {
+      const clientId = document.getElementById("clientIdInput").value.trim();
+      if (!clientId) { alert("Please enter your Spotify App Client ID first."); return; }
+      localStorage.setItem("vibesync_client_id", clientId);
+      const verifier = generateRandomString(64);
+      localStorage.setItem("vibesync_pkce_verifier", verifier);
+      const challenge = await pkceChallenge(verifier);
+      const redirectUri = window.location.origin + window.location.pathname;
+      const params = new URLSearchParams({
+        response_type: "code",
+        client_id: clientId,
+        scope: "playlist-modify-public playlist-modify-private user-read-private",
+        code_challenge_method: "S256",
+        code_challenge: challenge,
+        redirect_uri: redirectUri
+      });
+      window.location.href = "https://accounts.spotify.com/authorize?" + params.toString();
+    }
+
+    async function handlePKCECallback() {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("code");
+      if (!code) return;
+      const clientId = localStorage.getItem("vibesync_client_id");
+      const verifier = localStorage.getItem("vibesync_pkce_verifier");
+      const redirectUri = window.location.origin + window.location.pathname;
+      try {
+        const res = await fetch("https://accounts.spotify.com/api/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({
+            client_id: clientId,
+            grant_type: "authorization_code",
+            code,
+            redirect_uri: redirectUri,
+            code_verifier: verifier
+          })
+        });
+        const data = await res.json();
+        if (data.access_token) {
+          spotifyToken = data.access_token;
+          localStorage.setItem("vibesync_spotify_token", spotifyToken);
+        }
+      } catch (e) { console.error(e); }
+      window.history.replaceState({}, document.title, redirectUri);
+    }
+
+    async function savePlaylistToSpotify() {
+      if (!spotifyToken) {
+        openModal("spotifyModal");
+        return;
+      }
+      const uris = tracks.map(t => t.uri).filter(Boolean).slice(0, 50);
+      if (!uris.length) {
+        alert("Refresh tracks after connecting Spotify to save live Spotify URIs.");
+        return;
+      }
+      try {
+        const meRes = await fetch("https://api.spotify.com/v1/me", { headers: { Authorization: "Bearer " + spotifyToken } });
+        const me = await meRes.json();
+        const mObj = MOODS.find(m => m.id === selectedMood);
+        const plRes = await fetch(`https://api.spotify.com/v1/users/${me.id}/playlists`, {
+          method: "POST",
+          headers: { Authorization: "Bearer " + spotifyToken, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: `VibeSync: ${mObj.name} (${selectedLang})`,
+            description: "Generated by VibeSync Real-Time Mood-to-Playlist",
+            public: true
+          })
+        });
+        const pl = await plRes.json();
+        await fetch(`https://api.spotify.com/v1/playlists/${pl.id}/tracks`, {
+          method: "POST",
+          headers: { Authorization: "Bearer " + spotifyToken, "Content-Type": "application/json" },
+          body: JSON.stringify({ uris })
+        });
+        alert(`Saved ${uris.length} songs to your Spotify playlist!`);
+        window.open(pl.external_urls.spotify, "_blank", "noopener");
+      } catch (e) {
+        alert("Could not save playlist. Check that your Spotify account is allowlisted in Spotify Dashboard.");
+      }
+    }
+
+    function disconnectSpotify() {
+      spotifyToken = "";
+      localStorage.removeItem("vibesync_spotify_token");
+      updateSpotifyBadge();
+      closeModal("spotifyModal");
+      loadTracks(false);
+    }
+
+    function updateSpotifyBadge() {
+      const badge = document.getElementById("modeBadge");
+      const btn = document.getElementById("spotifyConnectBtn");
+      if (spotifyToken) {
+        badge.textContent = "Spotify Connected • Live 50 Tracks";
+        btn.textContent = "Spotify Connected ✓";
+      } else {
+        badge.textContent = "Public Mode • 50+ Regional Songs";
+        btn.textContent = "Connect Spotify";
+      }
+    }
+
+    function applyExtensionSim() {
+      selectedMood = document.getElementById("simTabSelect").value;
+      selectedLang = document.getElementById("simLangSelect").value;
+      renderMoods();
+      renderLangs();
+      updateSpotifyEmbed();
+      logHistory();
+      closeModal("extModal");
+      loadTracks(false);
+    }
+
+    function showCodeTab(key, el) {
+      document.getElementById("codeDisplay").textContent = CODE_SNIPPETS[key];
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      if (el) el.classList.add("active");
+    }
+
+    function copyRedirectUri() {
+      navigator.clipboard.writeText(document.getElementById("redirectUriBox").value);
+      alert("Redirect URI copied!");
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function formatSec(s) { const m = Math.floor(s / 60); const r = Math.floor(s % 60); return `${m}:${r < 10 ? "0" : ""}${r}`; }
+    function escapeHtml(str) { return String(str).replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s])); }
+    function generateRandomString(len) {
+      const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+      const vals = crypto.getRandomValues(new Uint8Array(len));
+      return Array.from(vals, v => chars[v % chars.length]).join("");
+    }
+    async function pkceChallenge(verifier) {
+      const data = new TextEncoder().encode(verifier);
+      const digest = await crypto.subtle.digest("SHA-256", data);
+      return btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "VibeSync — Real-Time Mood-to-Playlist",
+  "version": "1.0.0",
+  "description": "Detects your active browser tab mood and launches 50+ regional Spotify songs.",
+  "permissions": ["tabs", "storage"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "VibeSync Mood Player"
+  }
+}
