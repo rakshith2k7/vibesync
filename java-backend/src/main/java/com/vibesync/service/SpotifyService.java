@@ -31,74 +31,74 @@ public class SpotifyService {
 
     private static final Map<String, Map<String, String>> SEARCH_TERMS = Map.of(
             "Kannada", Map.of(
-                    "happy", "Kannada hit songs",
-                    "sad", "Kannada sad melody songs",
-                    "chill", "Kannada melody songs",
-                    "energetic", "Kannada mass dance songs",
-                    "focus", "Kannada acoustic instrumental",
-                    "stressed", "Kannada peaceful melody",
-                    "drive", "Kannada road trip melody",
-                    "romantic", "Kannada romantic love songs"
+                    "happy", "Kannada",
+                    "sad", "Sonu Nigam Kannada",
+                    "chill", "Sanjith Hegde",
+                    "energetic", "Vijay Prakash Kannada",
+                    "focus", "Kannada",
+                    "stressed", "Rajesh Krishnan Kannada",
+                    "drive", "Puneeth Rajkumar",
+                    "romantic", "Kannada love"
             ),
             "Hindi", Map.of(
-                    "happy", "Bollywood party happy songs",
-                    "sad", "Arijit Singh sad songs",
-                    "chill", "Hindi lofi chill songs",
-                    "energetic", "Bollywood workout dance songs",
-                    "focus", "Hindi acoustic study instrumental",
-                    "stressed", "Hindi peaceful soothing songs",
-                    "drive", "Hindi long drive songs",
-                    "romantic", "Bollywood romantic love songs"
+                    "happy", "Bollywood",
+                    "sad", "Arijit Singh",
+                    "chill", "Hindi Lofi",
+                    "energetic", "Bollywood Dance",
+                    "focus", "Hindi Instrumental",
+                    "stressed", "A.R. Rahman Hindi",
+                    "drive", "Mohit Chauhan",
+                    "romantic", "Bollywood romantic"
             ),
             "Tamil", Map.of(
-                    "happy", "Anirudh Tamil hit songs",
-                    "sad", "Tamil sad melody songs",
-                    "chill", "AR Rahman Tamil chill songs",
-                    "energetic", "Tamil kuthu mass songs",
-                    "focus", "Tamil instrumental melody",
-                    "stressed", "Ilaiyaraaja calm Tamil songs",
-                    "drive", "Tamil night drive melody",
-                    "romantic", "Tamil romantic love songs"
+                    "happy", "Anirudh Ravichander",
+                    "sad", "Yuvan Shankar Raja",
+                    "chill", "A.R. Rahman Tamil",
+                    "energetic", "Tamil",
+                    "focus", "Ilaiyaraaja",
+                    "stressed", "Tamil",
+                    "drive", "Harris Jayaraj",
+                    "romantic", "Tamil Love"
             ),
             "Telugu", Map.of(
-                    "happy", "Telugu hit party songs",
-                    "sad", "Telugu sad heartbreak songs",
-                    "chill", "Telugu melody chill songs",
-                    "energetic", "Telugu mass dance songs",
-                    "focus", "Telugu acoustic melody",
-                    "stressed", "Telugu soothing melody",
-                    "drive", "Telugu highway melody",
-                    "romantic", "Telugu romantic love songs"
+                    "happy", "Telugu",
+                    "sad", "Sid Sriram Telugu",
+                    "chill", "Devi Sri Prasad",
+                    "energetic", "Thaman S",
+                    "focus", "M.M. Keeravani",
+                    "stressed", "Telugu Love",
+                    "drive", "Telugu",
+                    "romantic", "Telugu Love"
             ),
             "Malayalam", Map.of(
-                    "happy", "Malayalam hit feel good songs",
-                    "sad", "Malayalam sad melody songs",
-                    "chill", "Malayalam chill melody",
-                    "energetic", "Malayalam energetic dance songs",
-                    "focus", "Malayalam acoustic calm",
-                    "stressed", "Malayalam peaceful songs",
-                    "drive", "Malayalam rain drive songs",
-                    "romantic", "Malayalam romantic love songs"
+                    "happy", "Malayalam",
+                    "sad", "K.J. Yesudas",
+                    "chill", "Vineeth Sreenivasan",
+                    "energetic", "Sushin Shyam",
+                    "focus", "Malayalam",
+                    "stressed", "K.S. Harisankar",
+                    "drive", "Hesham Abdul Wahab",
+                    "romantic", "Malayalam Love"
             ),
             "English", Map.of(
-                    "happy", "Pop feel good hits",
-                    "sad", "English sad pop ballads",
-                    "chill", "Lofi chill beats",
-                    "energetic", "Workout hip hop pop hits",
-                    "focus", "Deep focus study instrumental",
-                    "stressed", "Calm acoustic ambient",
-                    "drive", "Synthwave midnight drive",
-                    "romantic", "English romantic love songs"
+                    "happy", "Pop Hits",
+                    "sad", "Lewis Capaldi",
+                    "chill", "Lofi Beats",
+                    "energetic", "Workout Hip Hop",
+                    "focus", "Deep Focus Instrumental",
+                    "stressed", "Calm Acoustic",
+                    "drive", "The Weeknd",
+                    "romantic", "Ed Sheeran"
             ),
             "Mix", Map.of(
-                    "happy", "Indian pop Kannada Hindi hits",
-                    "sad", "Indian sad melody songs",
-                    "chill", "Indian lofi chill mix",
-                    "energetic", "Indian party workout hits",
-                    "focus", "Study lofi instrumental",
-                    "stressed", "Calm soothing Indian melody",
-                    "drive", "Indian road trip hits",
-                    "romantic", "Indian romantic melody hits"
+                    "happy", "Indian Pop",
+                    "sad", "Arijit Singh",
+                    "chill", "Lofi India",
+                    "energetic", "Anirudh",
+                    "focus", "Acoustic India",
+                    "stressed", "A.R. Rahman",
+                    "drive", "Sonu Nigam",
+                    "romantic", "Shreya Ghoshal"
             )
     );
 
@@ -148,9 +148,9 @@ public class SpotifyService {
             addUnique(combined, seenKeys, liveSong);
         }
 
-        // If a query returned fewer than required tracks (e.g. niche instrumental query), broaden once with language hits
+        // If a query returned fewer than required tracks, broaden once with the language name
         if (combined.size() < required) {
-            String fallbackQuery = "Mix".equals(safeLang) ? "Indian hit songs" : safeLang + " hit songs";
+            String fallbackQuery = "Mix".equals(safeLang) ? "Indian" : safeLang;
             if (!fallbackQuery.equalsIgnoreCase(query)) {
                 for (Song extraSong : fetchFromItunesIndia(fallbackQuery)) {
                     addUnique(combined, seenKeys, extraSong);
@@ -178,7 +178,7 @@ public class SpotifyService {
         List<Song> tracks = new ArrayList<>();
         try {
             String encoded = encodeUrlComponent(query);
-            String url = "https://itunes.apple.com/search?country=IN&media=music&limit=50&term=" + encoded;
+            String url = "https://itunes.apple.com/search?country=IN&media=music&entity=song&limit=50&term=" + encoded;
             String rawJson = restTemplate.getForObject(url, String.class);
             if (rawJson == null || rawJson.isBlank()) {
                 return tracks;

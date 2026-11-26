@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VibeSync — Real-Time Mood-to-Playlist (Spotify Edition)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231db954'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='34' font-family='Arial' font-weight='bold' fill='%23041309'%3E%E2%99%AB%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #0b0d10;
@@ -382,13 +383,13 @@
     };
 
     const SEARCH_TERMS = {
-      Kannada: { happy: "Kannada hit songs", sad: "Kannada sad melody songs", chill: "Kannada melody songs", energetic: "Kannada mass dance songs", focus: "Kannada acoustic instrumental", stressed: "Kannada peaceful melody", drive: "Kannada road trip melody", romantic: "Kannada romantic love songs" },
-      Hindi: { happy: "Bollywood party happy songs", sad: "Arijit Singh sad songs", chill: "Hindi lofi chill songs", energetic: "Bollywood workout dance songs", focus: "Hindi acoustic study instrumental", stressed: "Hindi peaceful soothing songs", drive: "Hindi long drive songs", romantic: "Bollywood romantic love songs" },
-      Tamil: { happy: "Anirudh Tamil hit songs", sad: "Tamil sad melody songs", chill: "AR Rahman Tamil chill songs", energetic: "Tamil kuthu mass songs", focus: "Tamil instrumental melody", stressed: "Ilaiyaraaja calm Tamil songs", drive: "Tamil night drive melody", romantic: "Tamil romantic love songs" },
-      Telugu: { happy: "Telugu hit party songs", sad: "Telugu sad heartbreak songs", chill: "Telugu melody chill songs", energetic: "Telugu mass dance songs", focus: "Telugu acoustic melody", stressed: "Telugu soothing melody", drive: "Telugu highway melody", romantic: "Telugu romantic love songs" },
-      Malayalam: { happy: "Malayalam hit feel good songs", sad: "Malayalam sad melody songs", chill: "Malayalam chill melody", energetic: "Malayalam energetic dance songs", focus: "Malayalam acoustic calm", stressed: "Malayalam peaceful songs", drive: "Malayalam rain drive songs", romantic: "Malayalam romantic love songs" },
-      English: { happy: "Pop feel good hits", sad: "English sad pop ballads", chill: "Lofi chill beats", energetic: "Workout hip hop pop hits", focus: "Deep focus study instrumental", stressed: "Calm acoustic ambient", drive: "Synthwave midnight drive", romantic: "English romantic love songs" },
-      Mix: { happy: "Indian pop Kannada Hindi hits", sad: "Indian sad melody songs", chill: "Indian lofi chill mix", energetic: "Indian party workout hits", focus: "Study lofi instrumental", stressed: "Calm soothing Indian melody", drive: "Indian road trip hits", romantic: "Indian romantic melody hits" }
+      Kannada: { happy: "Kannada", sad: "Sonu Nigam Kannada", chill: "Sanjith Hegde", energetic: "Vijay Prakash Kannada", focus: "Kannada", stressed: "Rajesh Krishnan Kannada", drive: "Puneeth Rajkumar", romantic: "Kannada love" },
+      Hindi: { happy: "Bollywood", sad: "Arijit Singh", chill: "Hindi Lofi", energetic: "Bollywood Dance", focus: "Hindi Instrumental", stressed: "A.R. Rahman Hindi", drive: "Mohit Chauhan", romantic: "Bollywood romantic" },
+      Tamil: { happy: "Anirudh Ravichander", sad: "Yuvan Shankar Raja", chill: "A.R. Rahman Tamil", energetic: "Tamil", focus: "Ilaiyaraaja", stressed: "Tamil", drive: "Harris Jayaraj", romantic: "Tamil Love" },
+      Telugu: { happy: "Telugu", sad: "Sid Sriram Telugu", chill: "Devi Sri Prasad", energetic: "Thaman S", focus: "M.M. Keeravani", stressed: "Telugu Love", drive: "Telugu", romantic: "Telugu Love" },
+      Malayalam: { happy: "Malayalam", sad: "K.J. Yesudas", chill: "Vineeth Sreenivasan", energetic: "Sushin Shyam", focus: "Malayalam", stressed: "K.S. Harisankar", drive: "Hesham Abdul Wahab", romantic: "Malayalam Love" },
+      English: { happy: "Pop Hits", sad: "Lewis Capaldi", chill: "Lofi Beats", energetic: "Workout Hip Hop", focus: "Deep Focus Instrumental", stressed: "Calm Acoustic", drive: "The Weeknd", romantic: "Ed Sheeran" },
+      Mix: { happy: "Indian Pop", sad: "Arijit Singh", chill: "Lofi India", energetic: "Anirudh", focus: "Acoustic India", stressed: "A.R. Rahman", drive: "Sonu Nigam", romantic: "Shreya Ghoshal" }
     };
 
     // Guaranteed regional offline/supplement vault so every language ALWAYS reaches 50+ songs
@@ -859,7 +860,7 @@ public class SpotifyService {
       // 3. Public Zero-Login Engine: fetch 50 real regional songs with audio previews from iTunes India API
       if (fetched.length < 50) {
         try {
-          const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&country=IN&media=music&limit=50`);
+          const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&country=IN&media=music&entity=song&limit=50`);
           if (res.ok) {
             const data = await res.json();
             const itunesTracks = (data.results || []).map(t => ({
